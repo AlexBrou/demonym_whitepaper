@@ -1,0 +1,1 @@
+This is the whitepaper for Demonym: a Democratic Namespace System for Nostr
