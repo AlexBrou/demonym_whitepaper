@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demonym: a Democratic Namespace System for Nostr</title>
+<meta name="author" content="Alex Brou">
+<meta name="description" content="Demonym: a Democratic Namespace System for Nostr — a whitepaper by Alex Brou.">
+<style>
+  :root {
+    --bg: #ffffff;
+    --fg: #1a1a1a;
+    --muted: #666;
+    --accent: #6b46c1;
+    --rule: #e5e5e5;
+    --code-bg: #f4f2fa;
+    --max: 760px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #16161a;
+      --fg: #e6e6e6;
+      --muted: #9a9a9a;
+      --accent: #b794f6;
+      --rule: #2c2c34;
+      --code-bg: #23232b;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font: 18px/1.7 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    padding: 0 20px;
+  }
+  .wrap { max-width: var(--max); margin: 0 auto; padding: 56px 0 96px; }
+  header { border-bottom: 2px solid var(--rule); padding-bottom: 28px; margin-bottom: 40px; }
+  h1 {
+    font-size: 2.1rem;
+    line-height: 1.2;
+    margin: 0 0 16px;
+    letter-spacing: -0.02em;
+  }
+  .meta { color: var(--muted); font-size: 0.95rem; }
+  .meta a { color: var(--accent); text-decoration: none; }
+  .meta a:hover { text-decoration: underline; }
+  h2 {
+    font-size: 1.5rem;
+    margin: 48px 0 12px;
+    padding-top: 8px;
+    letter-spacing: -0.01em;
+    color: var(--accent);
+  }
+  h3 {
+    font-size: 1.15rem;
+    margin: 32px 0 8px;
+    color: var(--fg);
+  }
+  p { margin: 0 0 18px; }
+  ul, ol { margin: 0 0 18px; padding-left: 1.4em; }
+  li { margin: 0 0 8px; }
+  code, .nym {
+    background: var(--code-bg);
+    padding: 0.1em 0.4em;
+    border-radius: 5px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.9em;
+  }
+  .formula {
+    background: var(--code-bg);
+    border-left: 3px solid var(--accent);
+    padding: 14px 18px;
+    border-radius: 6px;
+    margin: 0 0 18px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.92rem;
+    overflow-x: auto;
+  }
+  .rule-block {
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    padding: 4px 20px;
+    margin: 0 0 18px;
+  }
+  .rule-block h3 { margin-top: 18px; }
+  blockquote {
+    margin: 0 0 18px;
+    padding: 2px 18px;
+    border-left: 3px solid var(--accent);
+    color: var(--muted);
+    font-style: italic;
+  }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 40px 0; }
+  .toc { background: var(--code-bg); border-radius: 8px; padding: 18px 24px; margin-bottom: 40px; }
+  .toc h2 { margin: 0 0 8px; font-size: 1rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+  .toc ul { margin: 0; }
+  .toc a { color: var(--accent); text-decoration: none; }
+  .toc a:hover { text-decoration: underline; }
+  footer { margin-top: 64px; padding-top: 24px; border-top: 1px solid var(--rule); color: var(--muted); font-size: 0.9rem; }
+  footer a { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Demonym: a Democratic Namespace System for Nostr</h1>
+  <div class="meta">
+    By <strong>Alex Brou</strong> &middot; 16 June 2026 &middot;
+    <a href="demonym_whitepaper.pdf">Download PDF</a>
+  </div>
+</header>
+
+<nav class="toc">
+  <h2>Contents</h2>
+  <ul>
+    <li><a href="#problem">Problem</a></li>
+    <li><a href="#other-solutions">Other solutions (besides Demonym)</a></li>
+    <li><a href="#solution">My proposed solution: Demonym</a></li>
+    <li><a href="#philosophy">Philosophy: if you want a name, you need to fight for it</a></li>
+    <li><a href="#implementation">Implementation: how would this work?</a></li>
+    <li><a href="#rules">What are the rules of the combat?</a></li>
+    <li><a href="#enforcement">How do we enforce those rules?</a></li>
+    <li><a href="#web-of-trust">Web of Trust: does this work?</a></li>
+    <li><a href="#missing">What is missing to get this ready?</a></li>
+    <li><a href="#next-steps">Next steps</a></li>
+  </ul>
+</nav>
+
+<section id="problem">
+<h2>Problem</h2>
+<p>Nostr is a decentralized system of information storage based on key-pair cryptography: you generate a private key, and you become the public key. You can generate as many key-pairs you wish, but you commit to using the same key-pair to gain trust and reputation in the Nostr network.</p>
+<p>However, there is a problem: pubkeys are ugly, long and impossible to memorize.</p>
+<p>If Justin Bieber creates a Nostr account by generating a key-pair, he will not tell his fans to follow him at <span class="nym">@uierb23ua45afka543vbahsdj53blado53ba</span>. It&rsquo;s much more comfortable to tell his fans to follow him at <span class="nym">@bieber</span>.</p>
+<p>Since Nostr is decentralized, other people can create fake profiles pretending to be Justin Bieber: they cannot have the same pubkey, but they can imitate everything else. Also, this means that the real Bieber can lose his private key, and he will have to generate a new key-pair and inform the Nostr world (one way or another) to ignore the previous pubkey.</p>
+<p>So immediately we can see that assigning <span class="nym">@bieber</span> to a specific pubkey forever is problematic.</p>
+<p>Another issue is the unfairness of the &ldquo;first-come-first-serve&rdquo; model: Bieber is a German name. There was a German World War 2 officer named Martin Bieber. Clearly he was born before the popular superstar Justin Bieber. If Nostr already existed and there was a namespace system like that, no matter how popular Justin Bieber became, <span class="nym">@bieber</span> would always point to a Nazi and his Nazi posts on Nostr (because Nostr is permissionless, Martin Bieber could have posted them and Nostr is forever).</p>
+<p>To be fair, if Nostr outlives all of us, maybe one day Justin Bieber won&rsquo;t be popular, but his great-great-granddaughter Justina Bieber might be a massive popstar on Earth, Jupiter and Mars. By then, people will think of Justina whenever they think of Bieber, instead of her great-great-grandfather Justin (and luckily not of Officer Martin Bieber). And by then, maybe it would make sense that <span class="nym">@bieber</span> would belong to Justina.</p>
+<p>Another issue with &ldquo;first-come-first-serve&rdquo; is the typo scammers: someone claims the name <span class="nym">@bi3ber</span> or <span class="nym">@justinBieber</span> or <span class="nym">@bieBer</span> or something similar, creates a fake profile and uses it to sell scam products pretending to be Justin Bieber. It would be good for Justin Bieber to defend himself if he could claim all the typos for himself.</p>
+<p>Another bad scenario: someone steals Justin Bieber&rsquo;s key-pair (a hacker). Then he sells it on the black market to trick users.</p>
+</section>
+
+<section id="other-solutions">
+<h2>Other solutions (besides Demonym)</h2>
+
+<h3>1 &ndash; Someone controls what pubkey belongs to each name</h3>
+<p>This is a simple but authoritarian approach, that doesn&rsquo;t go along Nostr&rsquo;s philosophy.</p>
+
+<h3>2 &ndash; Each person decides what name each pubkey has</h3>
+<p>To my mom and dad I am <span class="nym">@alex</span>. To my highschool friends I am <span class="nym">@brou</span>. To my colleagues at work I am <span class="nym">@alexbrou</span>. If my mom posts on Nostr and tags me (writes <span class="nym">@alex</span>), my highschool friends won&rsquo;t associate that name to my pubkey, and each one will potentially associate to a different <span class="nym">@alex</span> (which is a super common name).</p>
+
+<h3>3 &ndash; There is no namespace because it is impossible</h3>
+<p>Well&hellip; this is just giving up.</p>
+</section>
+
+<section id="solution">
+<h2>My proposed solution: Demonym</h2>
+<h3>Introduction: What does a name/nym represent?</h3>
+<p>Let&rsquo;s think about it this way:</p>
+<p>If we asked every single Nostr user if <span class="nym">@alexbrou</span> should be pointing to my pubkey, what percentage of people would agree?</p>
+<p>I would say over 98% would agree. If I already built a reputation with my pubkey, I made everyone believe that I am the owner of it, and since I am the only Alex Brou on Nostr, they would agree.</p>
+<p>Another question:</p>
+<p>If we asked every single Nostr user if <span class="nym">@brou</span> should be pointing to my pubkey, what percentage of people would agree?</p>
+<p>I would say most would still agree, but less than if we ask about <span class="nym">@alexbrou</span>: there are other Brous in this world.</p>
+<p>Last question:</p>
+<p>If we asked every single Nostr user if <span class="nym">@alex</span> should be pointing to my pubkey, what percentage of people would agree?</p>
+<p>I would say that most people would disagree, because there are more popular Alexs than me on Nostr. Well, if you ask me that question I would disagree! I don&rsquo;t think I am &ldquo;worthy&rdquo; of being <span class="nym">@alex</span>.</p>
+<p>But it doesn&rsquo;t matter what I think: it matters what the Nostr Network thinks.</p>
+</section>
+
+<section id="philosophy">
+<h2>Philosophy: if you want a name, you need to fight for it</h2>
+<p>Let&rsquo;s say I tell everyone to refer to me as <span class="nym">@alex</span>, and somehow I convince people to do so.</p>
+<p>When they mention me, they write <span class="nym">@alex</span> on their posts, and they don&rsquo;t need to post my massive pubkey. However, I never really participated that much on Nostr.</p>
+<p>Then 1 year goes by and I don&rsquo;t participate on Nostr anymore. I disappear from the map. And a new Alex Palmer comes and starts participating a lot on Nostr. And he becomes a member of the US Parliament, and does his official communications via Nostr.</p>
+<p>Alex Palmer shows interest in being the <span class="nym">@alex</span>. Everyone on Nostr agrees, and it becomes evident that the entity that correlates <span class="nym">@alex</span> with my pubkey is an outdated entity, and people migrate to a new entity that associates <span class="nym">@alex</span> with Alex Palmer&rsquo;s pubkey.</p>
+<p>If I stop being <span class="nym">@alex</span>, it should be because I am not worthy of being <span class="nym">@alex</span> in people&rsquo;s eyes anymore.</p>
+<p>However, if I don&rsquo;t plan on being super active on Nostr forever, I should have a more humble approach and simply name myself <span class="nym">@alexbrou</span>. Clearly Alex Palmer won&rsquo;t have any interest in being <span class="nym">@alexbrou</span>, so I am safe!</p>
+</section>
+
+<section id="implementation">
+<h2>Implementation: how would this work?</h2>
+<p>Imagine there is a Demonym Federation, made of me and my girlfriend. We make a commitment to serve the Nostr population with a Democratic Namespace System.</p>
+<p>Someone (ex: Donald Duck) requests to be associated with a name (let&rsquo;s use <span class="nym">@donald</span> as an example).</p>
+<p>If no one is associated to <span class="nym">@donald</span>, then this name is immediately associated to that pubkey. An event is published on Nostr declaring that Demonym recognizes pubkey <code>1234xyz</code> as the owner of <span class="nym">@donald</span>.</p>
+<p>If someone is ALREADY associated to <span class="nym">@donald</span>, then Donald Duck would have to fight that someone to dethrone and claim <span class="nym">@donald</span> to himself.</p>
+<p>Demonym has the power to decide who <span class="nym">@donald</span> is, but in order to be a respected and accepted Federation it needs to follow a protocol to make a decision, and that protocol must cater to a sense of fairness and justice to the Nostr community that accept Demonym as the source of truth of the namespace.</p>
+<p>In other words: if someone wants to fight someone for the right to own the name, Demonym needs to be a judge that makes a good decision according to the majority of the audience.</p>
+</section>
+
+<section id="rules">
+<h2>What are the rules of the combat?</h2>
+
+<div class="rule-block">
+<h3>Rule #1: a result cannot be given immediately after a fight starts</h3>
+<p>People cannot trust a name to belong to a pubkey if they don&rsquo;t know if tomorrow it won&rsquo;t. If that was the case, namespaces would be pointless due to being unreliable.</p>
+<p>There needs to be a period of 1&ndash;3 months to decide, unless on specific obvious situations.</p>
+</div>
+
+<div class="rule-block">
+<h3>Rule #2: if you are the contender, you need to win more than barely</h3>
+<p>The owner of a name cannot be constantly fighting to keep his name, it&rsquo;s tiresome. Also, the contender might be getting some hype that is unsustainable, and changing the name just because 51% of the people agree should not be enough. There needs to be momentum for change to happen. Therefore there should be another threshold (let&rsquo;s say that the contender would need 75% of voters in his favor).</p>
+<p>This removes the incentive for a contender to start a fight for a name unless he believes he really deserves to be the owner of that name.</p>
+</div>
+
+<div class="rule-block">
+<h3>Rule #3: everyone can vote, but only once</h3>
+<p>If it is a democratic system, everyone can vote.</p>
+</div>
+
+<div class="rule-block">
+<h3>Rule #4: the votes need to be &ldquo;emotionally&rdquo; valid</h3>
+<p>The votes need to come from people that care that the contender is named like that or not, not from uninterested (or fake) entities.</p>
+</div>
+
+<div class="rule-block">
+<h3>Rule #5: if the contender wins, there must be a transition period</h3>
+<p>If the contender wins, the pubkey is still associated to the original owner for a specific period of time, and everyone that uses it or accesses it will get a warning of the change of ownership.</p>
+</div>
+</section>
+
+<section id="enforcement">
+<h2>How do we enforce those rules?</h2>
+<p>Enforcing these rules is the role of Demonym, otherwise people will feel like this voting system is rigged or unfair.</p>
+
+<h3>Rule #1 enforcement: register everything on Nostr and make the protocol public for everyone to verify the decision</h3>
+<p>Imagine a guy called Sam had claimed the name <span class="nym">@elon</span> back before anyone claimed it. Then Elon Musk comes and tries to fight for the name. If Elon Musk can get 1 million votes in favor after 6 days and Sam only got 2 votes, then the fight should end and Elon is the winner.</p>
+<p>However, if the musician Kevin Parker won the fight against Kevin O&rsquo;Leary for the name <span class="nym">@kevin</span> and Mr. O&rsquo;Leary put up a good fight, the period of the fight must be longer.</p>
+<p>This can be represented with a mathematical formula (a proposal will be shown later on this document).</p>
+
+<h3>Rule #2 enforcement: a mathematical formula + reproducibility</h3>
+<p>Similar to the enforcement of Rule #1: the mathematical formula must be made public and the calculation must be reproducible by anyone by using Nostr data alone as the source. The mathematical formula can be published as a Nostr event (signed by Demonym&rsquo;s pubkey).</p>
+
+<h3>Rule #3 enforcement: every vote is a Nostr event</h3>
+<p>We create a new kind for the fight (kind F) and every vote (kind V) must be an event pointing to the kind F event and the desired winner.</p>
+
+<h3>Rule #4 enforcement: Web of Trust filtering</h3>
+<p>This is the most complex problem to solve.</p>
+<p>The contender can create as many pubkeys as he wants and generate votes for himself. However, those votes are not valid, because they come from irrelevant participants of the Nostr network, and they don&rsquo;t represent an &ldquo;emotionally&rdquo; valid vote.</p>
+<p>We can use Web of Trust scores to filter who are (with a margin of error) bots or real people by applying a threshold to the scores computed to each voter.</p>
+
+<h3>Rule #5 enforcement: this can be enforced by the relays and the clients</h3>
+<p>If a fight is won, Demonym will post a new Nostr event saying what pubkey is the new owner of a specific name. Alongside that info, it can post how long the transition period is. Then it&rsquo;s the job of the Relays to keep both events of the relay (the new one and the previous ownership events) and the job of the client of getting the 2 latest events for that name (marked by a specific tag) and derive what is the current valid pubkey for the name and to inform the user.</p>
+</section>
+
+<section id="web-of-trust">
+<h2>Web of Trust: does this work?</h2>
+<p>NIP-85 is, in short, a convention for a Trust Score of a specific pubkey given a specific Trust Provider. The Trust Scores can be obtained in different ways, and whoever publishes them also matters.</p>
+<p>However, these points are worth understanding:</p>
+<ul>
+  <li>if someone wants to use Demonym&rsquo;s namespace, then it must be part of Demonym&rsquo;s network</li>
+  <li>if someone is part of Demonym&rsquo;s network, that someone is considered (more or less) influential in the Trusted Scores calculation</li>
+</ul>
+</section>
+
+<section id="missing">
+<h2>What is missing to get this ready?</h2>
+
+<h3>1 &ndash; A good NIP-85 provider</h3>
+<p>There are some ways to calculate Trust Scores, but no one has been proved or tested for this specific use case. However, a temporary one can be chosen (as long as it doesn&rsquo;t produce ridiculous results).</p>
+
+<h3>2 &ndash; A good mathematical formula for &ldquo;how big of a fight is needed&rdquo;</h3>
+<p>We can use the Trust Scores for this:</p>
+<ul>
+  <li>If the Trust Score of the contender is lower than 2%: the contender has lost the fight (didn&rsquo;t even start).</li>
+  <li>If the Trust Score of the owner is lower than 2% and the contender is 2% or higher: the contender immediately won.</li>
+  <li>If both scores are higher than 2%: the contender needs to get a percentage of votes superior to the threshold below.</li>
+</ul>
+<div class="formula">threshold = 70% + max(0, 10 &times; (Percentage_owner &minus; Percentage_contender))</div>
+
+<h3>3 &ndash; A good mathematical formula for &ldquo;how long must a fight last&rdquo;</h3>
+<p>It can last at most 3 months. It must last at least 6 days. If the contender gets less than 5% of the votes at a specific moment (after the first 6 days), he loses. If the contender gets 95% of votes at a specific moment (after the first 6 days) then the contender wins.</p>
+
+<h3>4 &ndash; A good mathematical formula for &ldquo;how long is the transition period&rdquo;</h3>
+<p>It must be at least 5 days. It can be at most 1 month. The number of days is computed as:</p>
+<div class="formula">transition_days = 1 month &times; (days the fight lasted &divide; maximum days the fight could have lasted)</div>
+</section>
+
+<section id="next-steps">
+<h2>Next steps</h2>
+<ul>
+  <li>A Python prototype of Demonym&rsquo;s event publishing.</li>
+  <li>A Python prototype of the Trust Score calculation used for each participant.</li>
+</ul>
+</section>
+
+<footer>
+  <p>Demonym: a Democratic Namespace System for Nostr &middot; By Alex Brou &middot; 16 June 2026.<br>
+  Also available as a <a href="demonym_whitepaper.pdf">PDF</a>.</p>
+</footer>
+</div>
+</body>
+</html>
